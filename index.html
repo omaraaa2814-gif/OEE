@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OEE KOSU" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>planta-automotriz / oee-kosu-tracker</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- jsPDF & jsPDF-AutoTable para Reporte PDF Ejecutivo -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.5;
+    }
+    .gh-tab-active {
+      border-bottom: 2px solid #f78166;
+      font-weight: 600;
+    }
+    .dark .gh-tab-active {
+      color: #f0f6fc;
+    }
+    html:not(.dark) .gh-tab-active {
+      color: #1f2328;
+    }
+
+    /* Experiencia móvil: captura por tarjetas, sin tabla horizontal */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body { padding-bottom: env(safe-area-inset-bottom); }
+    button, input, select { touch-action: manipulation; }
+    input, button { font: inherit; }
+    .mobile-hour-cards { display: none; }
+    @media (max-width: 767px) {
+      header .max-w-7xl, main { width: 100%; max-width: 100%; }
+      header .max-w-7xl { padding-left: 12px; padding-right: 12px; }
+      main { padding: 14px 12px 28px !important; gap: 14px !important; }
+      header { position: sticky; }
+      header .flex.flex-col.lg\\:flex-row { gap: 10px; }
+      header nav { margin-right: -2px; padding-bottom: 2px; }
+      header .flex.items-center.flex-wrap.gap-2 button { min-height: 40px; }
+      #btnSaveCommit { flex: 1 1 100%; justify-content: center; min-height: 44px; }
+      #btnExportPDF, #btnClear, #btnTheme { flex: 1 1 auto; justify-content: center; }
+      #tab-registro > .grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+      #tab-registro > .grid > div { min-width: 0; padding: 12px; }
+      #tab-registro > .grid > div:last-child { grid-column: span 2; }
+      #contributionGraph { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+      #contributionGraph > div { min-width: 0; padding: 8px 4px; }
+      #tab-registro .bg-white.rounded-lg, #tab-registro .dark\\:bg-\\[\\#161b22\\].rounded-lg { min-width: 0; }
+      .mobile-hour-cards { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; padding: 10px; }
+      .desktop-hour-table { display: none !important; }
+      .mobile-hour-card {
+        min-width: 0; overflow: hidden; border: 1px solid #d0d7de;
+        border-radius: 12px; padding: 13px; background: #fff;
+      }
+      .dark .mobile-hour-card { background: #0d1117; border-color: #30363d; }
+      .mobile-hour-card-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+      .mobile-hour-card .mobile-field-label { display:block; font-size:11px; font-weight:600; color:#656d76; margin-bottom:5px; }
+      .dark .mobile-hour-card .mobile-field-label { color:#8b949e; }
+      .mobile-hour-card .mobile-pieces-input {
+        width:100%; min-height:54px; border-radius:10px; border:2px solid #0969da;
+        background:#eff6ff; color:#0f172a; font-size:25px; font-weight:800; text-align:center;
+        padding:8px; font-family:'JetBrains Mono',monospace;
+      }
+      .dark .mobile-hour-card .mobile-pieces-input { background:#111d32; color:#f0f6fc; border-color:#58a6ff; }
+      .mobile-hour-card .mobile-eff-input {
+        width:100%; min-height:42px; border-radius:8px; border:1px solid #d0d7de;
+        background:#f6f8fa; padding:8px; text-align:center; font-family:monospace;
+      }
+      .dark .mobile-hour-card .mobile-eff-input { background:#161b22; color:#f0f6fc; border-color:#30363d; }
+      .mobile-hour-card .mobile-note-input {
+        width:100%; min-height:40px; border-radius:8px; border:1px solid #d0d7de;
+        background:transparent; padding:8px; font-size:13px;
+      }
+      .dark .mobile-hour-card .mobile-note-input { border-color:#30363d; color:#c9d1d9; }
+      .mobile-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:11px; }
+      .mobile-metric { min-width:0; padding:9px; border-radius:8px; background:#f6f8fa; }
+      .dark .mobile-metric { background:#161b22; }
+      .mobile-metric strong { display:block; font-family:monospace; font-size:15px; overflow-wrap:anywhere; }
+      .mobile-metric span { display:block; font-size:10px; color:#656d76; margin-bottom:3px; }
+      .dark .mobile-metric span { color:#8b949e; }
+      #tab-registro .overflow-x-auto { display:none !important; }
+      #tab-configuracion .overflow-x-auto { overflow-x:auto; max-width:100%; }
+      #tab-configuracion table { min-width:560px; }
+      #tab-historial .grid { gap:8px; }
+      #tab-historial .grid > div { min-width:0; padding:11px; }
+      #commitsList > div { min-width:0; padding:12px; }
+      #commitsList .flex.items-center.gap-2.shrink-0 { flex-wrap:wrap; }
+      .fixed.bottom-5.right-5 { left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); }
+      input[type="date"], input[type="text"], input[type="number"] { max-width:100%; }
+    }
+    @media (min-width:768px) {
+      .mobile-hour-cards { display:none !important; }
+    }
+
+  </style>
+</head>
+<body class="bg-[#f6f8fa] text-[#1f2328] dark:bg-[#0d1117] dark:text-[#c9d1d9] font-sans min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- ==================== CABECERA ESTILO GITHUB ==================== -->
+  <header class="bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d0d7de] dark:border-[#30363d] sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-3">
+      <!-- Fila superior: Breadcrumb + Acciones -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3">
+        <!-- Breadcrumb del repositorio -->
+        <div class="flex items-center flex-wrap gap-2">
+          <svg class="w-5 h-5 text-[#656d76] dark:text-[#8b949e] shrink-0" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"></path>
+          </svg>
+          <span class="text-[#0969da] dark:text-[#58a6ff] text-base sm:text-lg hover:underline cursor-pointer">planta-automotriz</span>
+          <span class="text-[#656d76] dark:text-[#8b949e]">/</span>
+          <span class="text-[#0969da] dark:text-[#58a6ff] text-base sm:text-lg font-semibold hover:underline cursor-pointer">oee-kosu-tracker</span>
+          <span class="ml-1 px-2 py-0.5 text-xs font-medium rounded-full border border-[#d0d7de] dark:border-[#30363d] text-[#656d76] dark:text-[#8b949e]">
+            Turno 10:00 - 6:30
+          </span>
+          <!-- Badge discreto de Coeficiente activo -->
+          <span id="headerCoefBadge" class="hidden px-2 py-0.5 text-xs font-mono font-semibold rounded-full bg-[#ddf4ff] dark:bg-[#1f6feb]/20 text-[#0969da] dark:text-[#58a6ff] border border-[#0969da]/25 dark:border-[#58a6ff]/30">
+            Coeficiente: ×1.31
+          </span>
+        </div>
+
+        <!-- Botones de acción rápida -->
+        <div class="flex items-center flex-wrap gap-2">
+          <button id="btnTheme" title="Cambiar modo oscuro/claro" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] transition">
+            <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="5"></circle>
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+            </svg>
+            <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="hidden sm:inline" id="themeLabel">Claro</span>
+          </button>
+
+          <button id="btnClear" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] text-red-600 dark:text-red-400 transition">
+            <span>Limpiar</span>
+          </button>
+
+          <button id="btnExportPDF" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] text-[#0969da] dark:text-[#58a6ff] transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"></path>
+            </svg>
+            <span>Exportar PDF</span>
+          </button>
+
+          <button id="btnSaveCommit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#1f883d] hover:bg-[#1a7f37] dark:bg-[#238636] dark:hover:bg-[#2ea043] text-white border border-[rgba(27,31,36,0.15)] dark:border-[rgba(240,246,252,0.1)] shadow-sm transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M11.93 8.5a4.002 4.002 0 0 1-7.86 0H.75a.75.75 0 0 1 0-1.5h3.32a4.002 4.002 0 0 1 7.86 0h3.32a.75.75 0 0 1 0 1.5Zm-1.43-.75a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"></path>
+            </svg>
+            <span>Guardar turno (Commit)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de pestañas (Tabs) estilo GitHub -->
+      <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto -mb-px" aria-label="Navegación">
+        <button data-tab="registro" class="tab-btn gh-tab-active inline-flex items-center gap-2 px-3 py-2.5 text-sm whitespace-nowrap text-[#656d76] dark:text-[#8b949e] hover:text-[#1f2328] dark:hover:text-[#f0f6fc] transition">
+          <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v12.5A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25ZM6.5 6.5v8h7.75a.25.25 0 0 0 .25-.25V6.5Zm8-1.5V1.75a.25.25 0 0 0-.25-.25H6.5V5Zm-13 1.5v7.75c0 .138.112.25.25.25H5v-8ZM5 5V1.5H1.75a.25.25 0 0 0-.25.25V5Z"></path>
+          </svg>
+          <span>Registro de Turno</span>
+        </button>
+
+        <button data-tab="historial" class="tab-btn inline-flex items-center gap-2 px-3 py-2.5 text-sm whitespace-nowrap text-[#656d76] dark:text-[#8b949e] hover:text-[#1f2328] dark:hover:text-[#f0f6fc] transition">
+          <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M11.93 8.5a4.002 4.002 0 0 1-7.86 0H.75a.75.75 0 0 1 0-1.5h3.32a4.002 4.002 0 0 1 7.86 0h3.32a.75.75 0 0 1 0 1.5Zm-1.43-.75a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"></path>
+          </svg>
+          <span>Historial (Commits)</span>
+          <span id="commitsBadge" class="px-1.5 py-0.5 text-xs font-mono rounded-full bg-[#afb8c1]/30 dark:bg-[#6e7681]/40 text-[#1f2328] dark:text-[#c9d1d9]">0</span>
+        </button>
+
+        <button data-tab="graficas" class="tab-btn inline-flex items-center gap-2 px-3 py-2.5 text-sm whitespace-nowrap text-[#656d76] dark:text-[#8b949e] hover:text-[#1f2328] dark:hover:text-[#f0f6fc] transition">
+          <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M1.5 1.75V13.5h13.75a.75.75 0 0 1 0 1.5H.75a.75.75 0 0 1-.75-.75V1.75a.75.75 0 0 1 1.5 0Zm14.28 2.53-5.25 5.25a.75.75 0 0 1-1.06 0L7 7.06 4.28 9.78a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l3.25-3.25a.75.75 0 0 1 1.06 0L10 7.94l4.72-4.72a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z"></path>
+          </svg>
+          <span>Gráficas</span>
+        </button>
+
+        <button data-tab="configuracion" class="tab-btn inline-flex items-center gap-2 px-3 py-2.5 text-sm whitespace-nowrap text-[#656d76] dark:text-[#8b949e] hover:text-[#1f2328] dark:hover:text-[#f0f6fc] transition">
+          <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 0a8.2 8.2 0 0 1 .701.031C9.444.095 9.99.645 10.16 1.29l.288 1.107c.018.066.079.158.212.224.231.114.454.243.668.386.123.082.233.09.299.071l1.103-.303c.644-.176 1.392.021 1.82.63.27.385.506.792.704 1.218.315.675.111 1.422-.364 1.891l-.814.806c-.049.048-.098.147-.088.294.016.257.016.515 0 .772-.01.147.038.246.088.294l.814.806c.475.469.679 1.216.364 1.891a7.977 7.977 0 0 1-.704 1.217c-.428.61-1.176.807-1.82.63l-1.102-.302c-.067-.019-.177-.011-.3.071a5.909 5.909 0 0 1-.668.386c-.133.066-.194.158-.211.224l-.29 1.106c-.168.646-.715 1.196-1.458 1.26a8.006 8.006 0 0 1-1.402 0c-.743-.064-1.289-.614-1.458-1.26l-.289-1.106c-.018-.066-.079-.158-.212-.224a5.738 5.738 0 0 1-.668-.386c-.123-.082-.233-.09-.299-.071l-1.103.303c-.644.176-1.392-.021-1.82-.63a8.12 8.12 0 0 1-.704-1.218c-.315-.675-.111-1.422.363-1.891l.815-.806c.05-.048.098-.147.088-.294a6.214 6.214 0 0 1 0-.772c.01-.147-.038-.246-.088-.294l-.815-.806C.635 6.045.431 5.298.746 4.623a7.92 7.92 0 0 1 .704-1.217c.428-.61 1.176-.807 1.82-.63l1.102.302c.067.019.177.011.3-.071.214-.143.437-.272.668-.386.133-.066.194-.158.211-.224l.29-1.106C6.009.645 6.556.095 7.299.03 7.53.01 7.764 0 8 0ZM11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9.5 8a1.5 1.5 0 1 0-3.001.001A1.5 1.5 0 0 0 9.5 8Z"></path>
+          </svg>
+          <span>Configuración</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+    <!-- ==================== PESTAÑA 1: REGISTRO DE TURNO ==================== -->
+    <section id="tab-registro" class="tab-panel space-y-5">
+
+      <!-- Barra de información rápida del turno -->
+      <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <div>
+            <label for="paramFecha" class="block text-xs font-medium text-[#656d76] dark:text-[#8b949e] mb-1">Fecha del Turno</label>
+            <input id="paramFecha" type="date" class="w-full px-2.5 py-1.5 text-sm font-mono rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]" />
+          </div>
+          <div>
+            <label for="paramModelo" class="block text-xs font-medium text-[#656d76] dark:text-[#8b949e] mb-1">Modelo / Número de Parte</label>
+            <input id="paramModelo" type="text" value="Modelo 1100" placeholder="Ej. MY23 PIGTAIL" class="w-full px-2.5 py-1.5 text-sm rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]" />
+          </div>
+          <div class="lg:col-span-2 flex flex-wrap items-center gap-2 sm:justify-end text-xs font-mono text-[#656d76] dark:text-[#8b949e]">
+            <span class="px-2.5 py-1.5 rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d]">
+              KOSU Est.: <strong id="summaryKosuStd" class="text-[#1f2328] dark:text-[#f0f6fc]">16.54 s</strong>
+            </span>
+            <span class="px-2.5 py-1.5 rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d]">
+              Op.: <strong id="summaryOps" class="text-[#1f2328] dark:text-[#f0f6fc]">1</strong>
+            </span>
+            <button onclick="switchTab('configuracion')" class="px-2.5 py-1.5 rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] text-[#0969da] dark:text-[#58a6ff] font-sans font-medium transition">
+              Ajustar en Configuración →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 Tarjetas KPI Superiores -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <!-- KPI 1: Piezas Buenas (y Equivalentes debajo si hay coeficiente) -->
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[#656d76] dark:text-[#8b949e]">Piezas Buenas</span>
+            <span id="kpiHorasCapturadas" class="text-xs font-mono text-[#656d76] dark:text-[#8b949e]">0/9 hrs</span>
+          </div>
+          <div class="mt-2">
+            <span id="kpiPiezasReales" class="text-2xl font-bold font-mono">0</span>
+            <span class="text-xs font-mono text-[#656d76] dark:text-[#8b949e] ml-1">pzs</span>
+          </div>
+          <!-- Sub-indicador de Piezas Equivalentes (solo visible con coeficiente) -->
+          <p id="kpiEquivSub" class="hidden text-xs font-mono font-semibold text-[#0969da] dark:text-[#58a6ff] mt-1.5">
+            Equiv.: 0 pzs
+          </p>
+          <p id="kpiRealesSub" class="text-[11px] text-[#656d76] dark:text-[#8b949e] mt-1.5">
+            Total acumulado del turno
+          </p>
+        </div>
+
+        <!-- KPI 2: OEE Acumulado -->
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[#656d76] dark:text-[#8b949e]">OEE Acumulado</span>
+            <span id="kpiOeePill" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-[#afb8c1]/30 dark:bg-[#30363d] text-[#656d76] dark:text-[#8b949e]">Sin datos</span>
+          </div>
+          <div class="mt-2">
+            <span id="kpiOee" class="text-2xl font-bold font-mono">--%</span>
+          </div>
+          <p class="text-[11px] text-[#656d76] dark:text-[#8b949e] mt-2">Solo horas capturadas</p>
+        </div>
+
+        <!-- KPI 3: KOSU Real -->
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span id="kpiKosuTitle" class="text-xs font-medium text-[#656d76] dark:text-[#8b949e]">KOSU Real</span>
+            <span id="kpiKosuDiff" class="text-xs font-mono font-semibold text-[#656d76] dark:text-[#8b949e]">-- s</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1">
+            <span id="kpiKosu" class="text-2xl font-bold font-mono">--</span>
+            <span class="text-xs font-mono text-[#656d76] dark:text-[#8b949e]">s/pz</span>
+          </div>
+          <p id="kpiKosuRef" class="text-[11px] font-mono text-[#656d76] dark:text-[#8b949e] mt-2">Estándar: 16.54 s</p>
+        </div>
+
+        <!-- KPI 4: Avance vs Meta -->
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[#656d76] dark:text-[#8b949e]">Avance vs Meta</span>
+            <span id="kpiAvancePct" class="text-xs font-mono font-semibold">0.0%</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1">
+            <span id="kpiMetaTotal" class="text-2xl font-bold font-mono">0</span>
+            <span class="text-xs font-mono text-[#656d76] dark:text-[#8b949e]">meta 100%</span>
+          </div>
+          <div class="mt-2.5 w-full bg-[#e5e7eb] dark:bg-[#21262d] h-1.5 rounded-full overflow-hidden">
+            <div id="kpiAvanceBar" class="bg-[#238636] h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- KPI 5: Nivel de Desempeño -->
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[#656d76] dark:text-[#8b949e]">Nivel de Desempeño</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#8b949e]" id="kpiStatusDot"></span>
+          </div>
+          <div class="mt-2">
+            <span id="kpiStatusLabel" class="text-xl font-bold">En espera</span>
+          </div>
+          <p id="kpiStatusSub" class="text-[11px] text-[#656d76] dark:text-[#8b949e] mt-2">Ingresa piezas para evaluar</p>
+        </div>
+      </div>
+
+      <!-- Mapa visual estilo Contribution Graph de GitHub -->
+      <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold flex items-center gap-2">
+            <span>Actividad del Turno por Hora</span>
+            <span class="text-xs font-normal text-[#656d76] dark:text-[#8b949e]">(Contribution Graph)</span>
+          </h2>
+          <div class="flex items-center gap-2 text-xs text-[#656d76] dark:text-[#8b949e]">
+            <span>Sin captura</span>
+            <span class="w-3 h-3 rounded-sm bg-[#ebedf0] dark:bg-[#21262d] border border-[#d0d7de] dark:border-[#30363d]"></span>
+            <span class="w-3 h-3 rounded-sm bg-[#cf222e] dark:bg-[#da3633]" title="<65% Inaceptable"></span>
+            <span class="w-3 h-3 rounded-sm bg-[#d29922]" title="65-74.9% Regular"></span>
+            <span class="w-3 h-3 rounded-sm bg-[#2da44e] dark:bg-[#238636]" title="75-84.9% Aceptable"></span>
+            <span class="w-3 h-3 rounded-sm bg-[#1a7f37] dark:bg-[#39d353]" title=">=85% Clase Mundial"></span>
+            <span>Clase Mundial</span>
+          </div>
+        </div>
+        <div id="contributionGraph" class="grid grid-cols-3 sm:grid-cols-9 gap-2"></div>
+      </div>
+
+      <!-- Tabla Interactiva de Captura Hora por Hora -->
+      <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d0d7de] dark:border-[#30363d] flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold">Captura Hora por Hora</span>
+            <span id="tableBreakBadge" class="text-xs font-mono px-2 py-0.5 rounded-full bg-[#ddf4ff] dark:bg-[#1f6feb]/20 text-[#0969da] dark:text-[#58a6ff]">55 min descanso</span>
+          </div>
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">Captura tus <strong>Piezas Buenas</strong> para calcular automáticamente</span>
+        </div>
+
+        <div id="mobileHourCards" class="mobile-hour-cards" aria-label="Captura por hora en móvil"></div>
+        <div class="overflow-x-auto desktop-hour-table">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-[#f6f8fa] dark:bg-[#0d1117]/60 border-b border-[#d0d7de] dark:border-[#30363d] text-[11px] font-semibold text-[#656d76] dark:text-[#8b949e] uppercase tracking-wider">
+                <th class="py-2.5 px-3 whitespace-nowrap">Horario</th>
+                <th class="py-2.5 px-2 text-center whitespace-nowrap">Min. Efec.</th>
+                <th class="py-2.5 px-2 text-right whitespace-nowrap">Seg-H</th>
+                <th class="py-2.5 px-2 text-right whitespace-nowrap">Meta 100%</th>
+                <th class="py-2.5 px-3 text-center whitespace-nowrap">Piezas Buenas</th>
+                <th id="thEquiv" class="hidden py-2.5 px-2 text-right whitespace-nowrap text-[#0969da] dark:text-[#58a6ff]">Equivalente</th>
+                <th class="py-2.5 px-2 text-right whitespace-nowrap">KOSU Real</th>
+                <th class="py-2.5 px-2 text-right whitespace-nowrap">OEE (%)</th>
+                <th class="py-2.5 px-2 text-center whitespace-nowrap">Nivel</th>
+                <th class="py-2.5 px-2 whitespace-nowrap">Nota / Paro</th>
+              </tr>
+            </thead>
+            <tbody id="hourlyTableBody" class="divide-y divide-[#d0d7de] dark:divide-[#21262d]"></tbody>
+            <tfoot id="hourlyTableFoot" class="bg-[#f6f8fa] dark:bg-[#0d1117]/80 border-t-2 border-[#d0d7de] dark:border-[#30363d] font-semibold"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 2: HISTORIAL (COMMITS) ==================== -->
+    <section id="tab-historial" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">Turnos Registrados</span>
+          <p id="histTotalTurnos" class="text-2xl font-bold font-mono mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">OEE Promedio Histórico</span>
+          <p id="histAvgOee" class="text-2xl font-bold font-mono mt-1">--%</p>
+        </div>
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">KOSU Promedio Histórico</span>
+          <p id="histAvgKosu" class="text-2xl font-bold font-mono mt-1">-- s</p>
+        </div>
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">Mejor Turno (OEE)</span>
+          <p id="histBestOee" class="text-2xl font-bold font-mono mt-1 text-[#1a7f37] dark:text-[#3fb950]">--%</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d0d7de] dark:border-[#30363d] flex items-center justify-between">
+          <span class="text-sm font-semibold">Historial de Turnos Guardados (Commits)</span>
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">Almacenado localmente en tu navegador</span>
+        </div>
+        <div id="commitsList" class="divide-y divide-[#d0d7de] dark:divide-[#21262d]"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 3: GRÁFICAS ==================== -->
+    <section id="tab-graficas" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <h3 class="text-sm font-semibold mb-1">Producción vs Meta 100% por Horario</h3>
+          <p class="text-xs text-[#656d76] dark:text-[#8b949e] mb-4">Comparativa de piezas producidas contra la meta teórica</p>
+          <div class="relative h-72 w-full">
+            <canvas id="chartPieces"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <h3 class="text-sm font-semibold mb-1">Tendencia de OEE (%) por Hora</h3>
+          <p class="text-xs text-[#656d76] dark:text-[#8b949e] mb-4">Evolución del turno con línea de referencia Clase Mundial</p>
+          <div class="relative h-72 w-full">
+            <canvas id="chartOee"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 4: CONFIGURACIÓN ==================== -->
+    <section id="tab-configuracion" class="tab-panel hidden space-y-5">
+      <!-- Parámetros de Cálculo -->
+      <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d0d7de] dark:border-[#30363d] flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h3 class="text-sm font-semibold">Parámetros de Cálculo</h3>
+            <p class="text-xs text-[#656d76] dark:text-[#8b949e]">Los cambios se aplican al instante en el Registro de Turno</p>
+          </div>
+          <button id="btnResetConfig" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] transition">
+            Restablecer valores originales
+          </button>
+        </div>
+
+        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label for="cfgKosuStd" class="block text-xs font-semibold mb-1">KOSU Estándar (seg/pza)</label>
+            <input id="cfgKosuStd" type="number" step="0.01" min="0.1" value="16.54" class="w-full px-3 py-2 text-sm font-mono rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]" />
+            <p class="text-[11px] text-[#656d76] dark:text-[#8b949e] mt-1">Ej. 16.54 o 24.78 (escala base)</p>
+          </div>
+
+          <div>
+            <label for="cfgOperadores" class="block text-xs font-semibold mb-1">Número de Operadores</label>
+            <input id="cfgOperadores" type="number" step="1" min="1" value="1" class="w-full px-3 py-2 text-sm font-mono rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]" />
+            <p class="text-[11px] text-[#656d76] dark:text-[#8b949e] mt-1">Multiplica los segundos-hombre</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="cfgCoeficiente" class="block text-xs font-semibold text-[#0969da] dark:text-[#58a6ff]">Coeficiente (opcional)</label>
+              <button id="btnClearCoef" type="button" class="text-[11px] text-[#656d76] dark:text-[#8b949e] hover:text-red-500 underline">Quitar</button>
+            </div>
+            <input id="cfgCoeficiente" type="number" step="0.01" min="0.01" placeholder="Dejar vacío si no aplica (ej. 1.31)" class="w-full px-3 py-2 text-sm font-mono rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#0969da]/50 dark:border-[#58a6ff]/50 focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]" />
+            <p class="text-[11px] text-[#656d76] dark:text-[#8b949e] mt-1">Si está vacío, calcula sin coeficiente</p>
+          </div>
+
+          <div>
+            <label for="cfgMetaOee" class="block text-xs font-semibold mb-1">Meta OEE Clase Mundial (%)</label>
+            <input id="cfgMetaOee" type="number" step="1" min="1" max="100" value="85" class="w-full px-3 py-2 text-sm font-mono rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]" />
+            <p class="text-[11px] text-[#656d76] dark:text-[#8b949e] mt-1">Estándar automotriz: 85%</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Configuración de Bloques y Descansos -->
+      <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d0d7de] dark:border-[#30363d]">
+          <h3 class="text-sm font-semibold">Bloques Horarios y Descansos (Turno 10:00 - 6:30)</h3>
+          <p class="text-xs text-[#656d76] dark:text-[#8b949e]">Ajusta los minutos de descanso programados para cada bloque</p>
+        </div>
+
+        <div class="p-4 space-y-4">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-[#d0d7de] dark:border-[#30363d] text-xs text-[#656d76] dark:text-[#8b949e] uppercase">
+                  <th class="py-2 px-3">Bloque Horario</th>
+                  <th class="py-2 px-3">Duración Total</th>
+                  <th class="py-2 px-3">Descanso (min)</th>
+                  <th class="py-2 px-3">Minutos Efectivos</th>
+                </tr>
+              </thead>
+              <tbody id="configTableBody" class="divide-y divide-[#d0d7de] dark:divide-[#21262d]"></tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-end">
+            <button id="btnSaveConfig" class="px-4 py-2 text-xs font-semibold rounded-md bg-[#1f883d] hover:bg-[#1a7f37] dark:bg-[#238636] dark:hover:bg-[#2ea043] text-white transition">
+              Guardar configuración
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL DE CONFIRMACIÓN ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+    <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg max-w-md w-full p-5 shadow-xl">
+      <h3 id="modalTitle" class="text-base font-semibold mb-2">Confirmar acción</h3>
+      <p id="modalMessage" class="text-sm text-[#656d76] dark:text-[#8b949e] mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button id="modalCancel" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d]">Cancelar</button>
+        <button id="modalConfirm" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-red-600 hover:bg-red-700 text-white">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NOTIFICACIÓN TOAST ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium shadow-lg border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc]">
+    <span id="toastIcon">✅</span>
+    <span id="toastText"></span>
+  </div>
+
+  <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. CONFIGURACIÓN POR DEFECTO (TURNO 10:00 - 6:30)
+    // =========================================================================
+    const DEFAULT_SHIFT_BLOCKS = [
+      { id: 1, label: '10:00 - 11:00', totalMin: 60, breakMin: 0 },
+      { id: 2, label: '11:00 - 12:00', totalMin: 60, breakMin: 0 },
+      { id: 3, label: '12:00 - 01:00', totalMin: 60, breakMin: 15 },
+      { id: 4, label: '01:00 - 02:00', totalMin: 60, breakMin: 0 },
+      { id: 5, label: '02:00 - 03:00', totalMin: 60, breakMin: 30 },
+      { id: 6, label: '03:00 - 04:00', totalMin: 60, breakMin: 0 },
+      { id: 7, label: '04:00 - 05:00', totalMin: 60, breakMin: 0 },
+      { id: 8, label: '05:00 - 06:00', totalMin: 60, breakMin: 10 },
+      { id: 9, label: '06:00 - 06:30', totalMin: 30, breakMin: 0 },
+    ];
+
+    const DEFAULT_CONFIG = {
+      kosuStd: 16.54,
+      operadores: 1,
+      coeficiente: '', // Vacío por defecto = sin coeficiente
+      metaOee: 85,
+      blocks: DEFAULT_SHIFT_BLOCKS,
+    };
+
+    const STORAGE_KEYS = {
+      HISTORY: 'gh_oee_kosu_history_v3',
+      CONFIG: 'gh_oee_kosu_config_v3',
+      THEME: 'gh_oee_kosu_theme_v1',
+    };
+
+    let config = loadConfig();
+    let historyCommits = loadHistory();
+    let currentEntries = createEmptyEntries();
+    let chartPiecesInstance = null;
+    let chartOeeInstance = null;
+    let modalCallback = null;
+
+    function createEmptyEntries() {
+      return config.blocks.map(b => ({
+        pieces: '',
+        note: '',
+        effMin: b.totalMin - b.breakMin,
+      }));
+    }
+
+    // =========================================================================
+    // 2. PERSISTENCIA Y UTILIDADES
+    // =========================================================================
+    function loadConfig() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.CONFIG);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            kosuStd: parsed.kosuStd ?? DEFAULT_CONFIG.kosuStd,
+            operadores: parsed.operadores ?? DEFAULT_CONFIG.operadores,
+            coeficiente: parsed.coeficiente ?? '',
+            metaOee: parsed.metaOee ?? DEFAULT_CONFIG.metaOee,
+            blocks: Array.isArray(parsed.blocks) && parsed.blocks.length ? parsed.blocks : JSON.parse(JSON.stringify(DEFAULT_SHIFT_BLOCKS)),
+          };
+        }
+      } catch (e) { console.error(e); }
+      return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    }
+
+    function saveConfigToStorage() {
+      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(config));
+    }
+
+    function loadHistory() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.HISTORY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) { console.error(e); }
+      return [];
+    }
+
+    function saveHistoryToStorage() {
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyCommits));
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    }
+
+    function generateShortHash() {
+      return Math.random().toString(16).substring(2, 9);
+    }
+
+    /**
+     * Devuelve el coeficiente numérico activo o null si está vacío / inválido
+     */
+    function getActiveCoef() {
+      const raw = String(config.coeficiente ?? '').trim();
+      if (raw === '') return null;
+      const num = parseFloat(raw);
+      return !isNaN(num) && num > 0 ? num : null;
+    }
+
+    function getOeeLevel(oee, worldClassTarget) {
+      if (oee === null || isNaN(oee)) {
+        return {
+          label: 'Sin datos',
+          short: '--',
+          badgeClass: 'bg-[#afb8c1]/25 dark:bg-[#30363d] text-[#656d76] dark:text-[#8b949e]',
+          dotClass: 'bg-[#8b949e]',
+          graphClass: 'bg-[#ebedf0] dark:bg-[#21262d] border-[#d0d7de] dark:border-[#30363d] text-[#656d76] dark:text-[#8b949e]',
+        };
+      }
+      if (oee >= worldClassTarget) {
+        return {
+          label: 'Clase Mundial',
+          short: 'Clase Mundial',
+          badgeClass: 'bg-[#dafbe1] dark:bg-[#238636]/25 text-[#1a7f37] dark:text-[#3fb950] border border-[#1a7f37]/20 dark:border-[#3fb950]/30',
+          dotClass: 'bg-[#2da44e] dark:bg-[#3fb950]',
+          graphClass: 'bg-[#1a7f37] dark:bg-[#2ea043] border-[#1a7f37] dark:border-[#3fb950] text-white',
+        };
+      }
+      if (oee >= 75) {
+        return {
+          label: 'Aceptable',
+          short: 'Aceptable',
+          badgeClass: 'bg-[#ddf4ff] dark:bg-[#1f6feb]/25 text-[#0969da] dark:text-[#58a6ff] border border-[#0969da]/20 dark:border-[#58a6ff]/30',
+          dotClass: 'bg-[#0969da] dark:bg-[#58a6ff]',
+          graphClass: 'bg-[#2da44e] dark:bg-[#238636] border-[#2da44e] dark:border-[#2ea043] text-white',
+        };
+      }
+      if (oee >= 65) {
+        return {
+          label: 'Regular',
+          short: 'Regular',
+          badgeClass: 'bg-[#fff8c5] dark:bg-[#d29922]/25 text-[#9a6700] dark:text-[#e3b341] border border-[#9a6700]/20 dark:border-[#e3b341]/30',
+          dotClass: 'bg-[#d29922]',
+          graphClass: 'bg-[#d29922] dark:bg-[#9e6a03] border-[#bf8700] dark:border-[#d29922] text-white',
+        };
+      }
+      return {
+        label: 'Inaceptable',
+        short: 'Inaceptable',
+        badgeClass: 'bg-[#ffebe9] dark:bg-[#f85149]/20 text-[#cf222e] dark:text-[#f85149] border border-[#cf222e]/20 dark:border-[#f85149]/30',
+        dotClass: 'bg-[#cf222e] dark:bg-[#f85149]',
+        graphClass: 'bg-[#cf222e] dark:bg-[#da3633] border-[#a40e26] dark:border-[#f85149] text-white',
+      };
+    }
+
+    function showToast(message, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      modalCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modalCallback = null;
+    }
+
+    // =========================================================================
+    // 3. CÁLCULO PRINCIPAL (CON O SIN COEFICIENTE)
+    // =========================================================================
+    function computeShiftData() {
+      const fecha = document.getElementById('paramFecha').value || getTodayISO();
+      const modelo = document.getElementById('paramModelo').value.trim() || 'Sin modelo';
+      const kosuStd = Math.max(0.1, parseFloat(config.kosuStd) || 16.54);
+      const operadores = Math.max(1, parseInt(config.operadores, 10) || 1);
+      const metaOee = Math.min(100, Math.max(1, parseFloat(config.metaOee) || 85));
+      const activeCoef = getActiveCoef(); // null si está vacío
+
+      let totalShiftSec = 0;
+      let totalShiftBreakMin = 0;
+      let totalShiftMetaReal = 0;
+
+      let capturedHoursCount = 0;
+      let capturedSec = 0;
+      let capturedPiecesReal = 0;
+      let capturedPiecesCalc = 0; // Piezas usadas para KOSU y OEE (Reales o Equivalentes)
+
+      const rows = config.blocks.map((block, idx) => {
+        const entry = currentEntries[idx] || { pieces: '', note: '', effMin: block.totalMin - block.breakMin };
+        const effMin = Math.max(0, parseFloat(entry.effMin) || 0);
+        const secMan = Math.round(effMin * 60 * operadores);
+        totalShiftBreakMin += block.breakMin;
+
+        // Meta 100% en piezas reales
+        const meta100Real = activeCoef !== null
+          ? Math.round(secMan / (kosuStd * activeCoef))
+          : Math.round(secMan / kosuStd);
+
+        totalShiftSec += secMan;
+        totalShiftMetaReal += meta100Real;
+
+        const rawPieces = entry.pieces;
+        const hasValue = rawPieces !== '' && rawPieces !== null && rawPieces !== undefined && !isNaN(parseFloat(rawPieces));
+        const piecesReal = hasValue ? Math.max(0, parseInt(rawPieces, 10)) : null;
+
+        let piecesEquiv = null;
+        let piecesForCalc = null;
+        let kosuReal = null;
+        let oee = null;
+
+        if (piecesReal !== null) {
+          if (activeCoef !== null) {
+            piecesEquiv = Math.round(piecesReal * activeCoef);
+            piecesForCalc = piecesEquiv;
+          } else {
+            piecesForCalc = piecesReal;
+          }
+
+          capturedHoursCount++;
+          capturedSec += secMan;
+          capturedPiecesReal += piecesReal;
+          capturedPiecesCalc += piecesForCalc;
+
+          kosuReal = piecesForCalc > 0 ? secMan / piecesForCalc : null;
+          oee = secMan > 0 ? ((piecesForCalc * kosuStd) / secMan) * 100 : 0;
+        }
+
+        return {
+          ...block,
+          effMin,
+          secMan,
+          meta100Real,
+          piecesReal,
+          piecesEquiv,
+          piecesForCalc,
+          kosuReal,
+          oee,
+          note: entry.note || '',
+          level: getOeeLevel(oee, metaOee),
+        };
+      });
+
+      const accumOee = capturedSec > 0 ? ((capturedPiecesCalc * kosuStd) / capturedSec) * 100 : null;
+      const accumKosu = capturedPiecesCalc > 0 ? capturedSec / capturedPiecesCalc : null;
+      const progressPct = totalShiftMetaReal > 0 ? (capturedPiecesReal / totalShiftMetaReal) * 100 : 0;
+
+      return {
+        params: { fecha, modelo, kosuStd, operadores, metaOee, activeCoef },
+        rows,
+        totals: {
+          totalShiftSec,
+          totalShiftBreakMin,
+          totalShiftMetaReal,
+          capturedHoursCount,
+          capturedSec,
+          capturedPiecesReal,
+          capturedPiecesEquiv: activeCoef !== null ? capturedPiecesCalc : null,
+          accumOee,
+          accumKosu,
+          progressPct,
+          level: getOeeLevel(accumOee, metaOee),
+        },
+      };
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADO DE UI
+    // =========================================================================
+    function renderAll() {
+      const data = computeShiftData();
+      renderHeaderAndSummary(data);
+      renderKPIs(data);
+      renderContributionGraph(data);
+      renderTableValues(data);
+      renderMobileHourCards(data);
+      renderHistory();
+      if (!document.getElementById('tab-graficas').classList.contains('hidden')) {
+        renderCharts(data);
+      }
+    }
+
+    function renderHeaderAndSummary({ params, totals }) {
+      const coefBadge = document.getElementById('headerCoefBadge');
+      if (params.activeCoef !== null) {
+        coefBadge.textContent = `Coeficiente: ×${params.activeCoef}`;
+        coefBadge.classList.remove('hidden');
+      } else {
+        coefBadge.classList.add('hidden');
+      }
+
+      document.getElementById('summaryKosuStd').textContent = `${params.kosuStd.toFixed(2)} s`;
+      document.getElementById('summaryOps').textContent = params.operadores;
+      document.getElementById('tableBreakBadge').textContent = `${totals.totalShiftBreakMin} min descanso`;
+    }
+
+    function renderKPIs({ params, totals }) {
+      // KPI 1: Piezas Buenas + Equivalentes si aplica
+      document.getElementById('kpiHorasCapturadas').textContent = `${totals.capturedHoursCount}/${config.blocks.length} hrs`;
+      document.getElementById('kpiPiezasReales').textContent = totals.capturedPiecesReal.toLocaleString('es-MX');
+
+      const equivSub = document.getElementById('kpiEquivSub');
+      const realesSub = document.getElementById('kpiRealesSub');
+      if (params.activeCoef !== null) {
+        equivSub.textContent = `Equiv. (×${params.activeCoef}): ${(totals.capturedPiecesEquiv ?? 0).toLocaleString('es-MX')} pzs`;
+        equivSub.classList.remove('hidden');
+        realesSub.classList.add('hidden');
+      } else {
+        equivSub.classList.add('hidden');
+        realesSub.classList.remove('hidden');
+      }
+
+      // KPI 2: OEE Acumulado
+      document.getElementById('kpiOee').textContent = totals.accumOee !== null ? `${totals.accumOee.toFixed(2)}%` : '--%';
+      const oeePill = document.getElementById('kpiOeePill');
+      oeePill.textContent = totals.level.label;
+      oeePill.className = `px-2 py-0.5 text-[11px] font-medium rounded-full ${totals.level.badgeClass}`;
+
+      // KPI 3: KOSU Real
+      document.getElementById('kpiKosu').textContent = totals.accumKosu !== null ? totals.accumKosu.toFixed(2) : '--';
+      document.getElementById('kpiKosuRef').textContent = `Estándar: ${params.kosuStd.toFixed(2)} s`;
+      const kosuDiffEl = document.getElementById('kpiKosuDiff');
+      if (totals.accumKosu !== null) {
+        const diff = totals.accumKosu - params.kosuStd;
+        const sign = diff > 0 ? '+' : '';
+        kosuDiffEl.textContent = `${sign}${diff.toFixed(2)} s`;
+        kosuDiffEl.className = `text-xs font-mono font-semibold ${diff <= 0 ? 'text-[#1a7f37] dark:text-[#3fb950]' : 'text-[#cf222e] dark:text-[#f85149]'}`;
+      } else {
+        kosuDiffEl.textContent = '-- s';
+        kosuDiffEl.className = 'text-xs font-mono font-semibold text-[#656d76] dark:text-[#8b949e]';
+      }
+
+      // KPI 4: Avance vs Meta
+      document.getElementById('kpiMetaTotal').textContent = totals.totalShiftMetaReal.toLocaleString('es-MX');
+      document.getElementById('kpiAvancePct').textContent = `${totals.progressPct.toFixed(1)}%`;
+      document.getElementById('kpiAvanceBar').style.width = `${Math.min(100, Math.max(0, totals.progressPct)).toFixed(1)}%`;
+
+      // KPI 5: Nivel de Desempeño
+      document.getElementById('kpiStatusLabel').textContent = totals.capturedHoursCount > 0 ? totals.level.label : 'En espera';
+      document.getElementById('kpiStatusDot').className = `w-2.5 h-2.5 rounded-full ${totals.level.dotClass}`;
+      document.getElementById('kpiStatusSub').textContent = totals.capturedHoursCount > 0
+        ? `Meta Clase Mundial: ≥${params.metaOee}%`
+        : 'Ingresa piezas para evaluar';
+    }
+
+    function renderContributionGraph({ rows }) {
+      const container = document.getElementById('contributionGraph');
+      container.innerHTML = rows.map(row => `
+        <div class="rounded-md border p-2 text-center transition-all ${row.level.graphClass}" title="${row.label}: ${row.oee !== null ? row.oee.toFixed(1) + '% OEE | KOSU ' + (row.kosuReal ? row.kosuReal.toFixed(2) + 's' : '--') : 'Sin captura'}">
+          <div class="text-[10px] font-mono opacity-85 truncate">${row.label}</div>
+          <div class="text-sm font-bold font-mono mt-0.5">${row.oee !== null ? row.oee.toFixed(0) + '%' : '--'}</div>
+        </div>
+      `).join('');
+    }
+
+
+    function buildMobileHourCards() {
+      const host = document.getElementById('mobileHourCards');
+      if (!host) return;
+      host.innerHTML = config.blocks.map((block, idx) => `
+        <article class="mobile-hour-card">
+          <div class="mobile-hour-card-top">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-[#656d76] dark:text-[#8b949e]">Bloque ${idx + 1}</div>
+              <div class="font-semibold font-mono text-sm">${block.label}</div>
+            </div>
+            <span id="mobile-badge-${idx}" class="text-[10px] font-semibold px-2 py-1 rounded-full bg-[#afb8c1]/25">Sin datos</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="mobile-field-label" for="mobile-eff-${idx}">Minutos efectivos</label>
+              <input id="mobile-eff-${idx}" data-idx="${idx}" type="number" min="0" max="${block.totalMin}" step="0.5" class="mobile-eff-input input-effmin" inputmode="decimal" />
+            </div>
+            <div>
+              <label class="mobile-field-label" for="mobile-pieces-${idx}">Piezas buenas</label>
+              <input id="mobile-pieces-${idx}" data-idx="${idx}" type="number" min="0" step="1" inputmode="numeric" placeholder="0" class="mobile-pieces-input input-pieces" />
+            </div>
+          </div>
+          <div class="mobile-metrics">
+            <div class="mobile-metric"><span>Segundos-hombre</span><strong id="mobile-sec-${idx}">0</strong></div>
+            <div class="mobile-metric"><span>Meta 100%</span><strong id="mobile-meta-${idx}">0</strong></div>
+            <div class="mobile-metric"><span>KOSU real</span><strong id="mobile-kosu-${idx}">--</strong></div>
+            <div class="mobile-metric"><span>OEE por hora</span><strong id="mobile-oee-${idx}">--</strong></div>
+            <div class="mobile-metric"><span>Equivalentes</span><strong id="mobile-equiv-${idx}">--</strong></div>
+            <div class="mobile-metric"><span>Estado</span><strong id="mobile-level-${idx}">--</strong></div>
+          </div>
+          <div class="mt-3">
+            <label class="mobile-field-label" for="mobile-note-${idx}">Nota / paro</label>
+            <input id="mobile-note-${idx}" data-idx="${idx}" type="text" placeholder="Registrar incidencia (opcional)" class="mobile-note-input input-note" />
+          </div>
+        </article>
+      `).join('');
+      syncInputsFromState();
+    }
+
+    function renderMobileHourCards({ params, rows }) {
+      rows.forEach((row, idx) => {
+        const set = (id, value) => {
+          const el = document.getElementById(`${id}-${idx}`);
+          if (el) el.textContent = value;
+        };
+        set('mobile-sec', row.secMan.toLocaleString('es-MX'));
+        set('mobile-meta', row.meta100Real.toLocaleString('es-MX'));
+        set('mobile-kosu', row.kosuReal !== null ? `${row.kosuReal.toFixed(2)} s` : '--');
+        set('mobile-oee', row.oee !== null ? `${row.oee.toFixed(1)}%` : '--');
+        set('mobile-equiv', params.activeCoef !== null && row.piecesEquiv !== null ? row.piecesEquiv.toLocaleString('es-MX') : '--');
+        set('mobile-level', row.level.short);
+        const badge = document.getElementById(`mobile-badge-${idx}`);
+        if (badge) {
+          badge.textContent = row.level.label;
+          badge.className = `text-[10px] font-semibold px-2 py-1 rounded-full ${row.level.badgeClass}`;
+        }
+      });
+    }
+
+    function buildTableSkeleton() {
+      const tbody = document.getElementById('hourlyTableBody');
+      tbody.innerHTML = config.blocks.map((block, idx) => `
+        <tr class="hover:bg-[#f6f8fa]/70 dark:hover:bg-[#21262d]/40 transition">
+          <td class="py-2.5 px-3 font-mono font-medium whitespace-nowrap text-xs sm:text-sm">${block.label}</td>
+          <td class="py-2 px-2 text-center">
+            <input
+              type="number"
+              step="0.5"
+              min="0"
+              max="60"
+              data-idx="${idx}"
+              class="input-effmin w-16 px-1.5 py-1 text-center text-xs font-mono rounded bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-1 focus:ring-[#0969da]"
+            />
+          </td>
+          <td class="py-2.5 px-2 text-right font-mono text-xs" id="cell-sec-${idx}">0</td>
+          <td class="py-2.5 px-2 text-right font-mono text-xs font-medium" id="cell-meta-${idx}">0</td>
+          <td class="py-2 px-3 text-center">
+            <input
+              type="number"
+              min="0"
+              inputmode="numeric"
+              placeholder="0"
+              data-idx="${idx}"
+              class="input-pieces w-20 sm:w-24 px-2 py-1.5 text-center text-base font-mono font-bold rounded-md bg-[#ddf4ff]/40 dark:bg-[#1f6feb]/15 border-2 border-[#0969da]/50 dark:border-[#58a6ff]/50 focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]"
+            />
+          </td>
+          <td class="td-equiv hidden py-2.5 px-2 text-right font-mono font-semibold text-[#0969da] dark:text-[#58a6ff]" id="cell-equiv-${idx}">--</td>
+          <td class="py-2.5 px-2 text-right font-mono text-xs" id="cell-kosu-${idx}">--</td>
+          <td class="py-2.5 px-2 text-right font-mono font-bold" id="cell-oee-${idx}">--</td>
+          <td class="py-2.5 px-2 text-center" id="cell-badge-${idx}">--</td>
+          <td class="py-2 px-2">
+            <input
+              type="text"
+              placeholder="Nota / paro"
+              data-idx="${idx}"
+              class="input-note w-28 sm:w-36 px-2 py-1 text-xs rounded bg-transparent border border-transparent hover:border-[#d0d7de] dark:hover:border-[#30363d] focus:bg-[#f6f8fa] dark:focus:bg-[#0d1117] focus:border-[#0969da] focus:outline-none"
+            />
+          </td>
+        </tr>
+      `).join('');
+
+      buildMobileHourCards();
+
+      document.querySelectorAll('.input-pieces').forEach(input => {
+        input.addEventListener('input', (e) => {
+          currentEntries[parseInt(e.target.dataset.idx, 10)].pieces = e.target.value;
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.input-effmin').forEach(input => {
+        input.addEventListener('input', (e) => {
+          currentEntries[parseInt(e.target.dataset.idx, 10)].effMin = e.target.value;
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.input-note').forEach(input => {
+        input.addEventListener('input', (e) => {
+          currentEntries[parseInt(e.target.dataset.idx, 10)].note = e.target.value;
+        });
+      });
+
+      syncInputsFromState();
+    }
+
+    function syncInputsFromState() {
+      document.querySelectorAll('.input-pieces').forEach(el => {
+        el.value = currentEntries[parseInt(el.dataset.idx, 10)]?.pieces ?? '';
+      });
+      document.querySelectorAll('.input-effmin').forEach(el => {
+        el.value = currentEntries[parseInt(el.dataset.idx, 10)]?.effMin ?? 0;
+      });
+      document.querySelectorAll('.input-note').forEach(el => {
+        el.value = currentEntries[parseInt(el.dataset.idx, 10)]?.note ?? '';
+      });
+    }
+
+    function renderTableValues({ params, rows, totals }) {
+      const showEquiv = params.activeCoef !== null;
+
+      // Mostrar u ocultar columna Equivalente
+      document.getElementById('thEquiv').classList.toggle('hidden', !showEquiv);
+      document.querySelectorAll('.td-equiv').forEach(td => td.classList.toggle('hidden', !showEquiv));
+
+      rows.forEach((row, idx) => {
+        document.getElementById(`cell-sec-${idx}`).textContent = row.secMan.toLocaleString('es-MX');
+        document.getElementById(`cell-meta-${idx}`).textContent = row.meta100Real.toLocaleString('es-MX');
+        document.getElementById(`cell-equiv-${idx}`).textContent = row.piecesEquiv !== null ? row.piecesEquiv.toLocaleString('es-MX') : '--';
+        document.getElementById(`cell-kosu-${idx}`).textContent = row.kosuReal !== null ? `${row.kosuReal.toFixed(2)} s` : '--';
+        document.getElementById(`cell-oee-${idx}`).textContent = row.oee !== null ? `${row.oee.toFixed(1)}%` : '--';
+        document.getElementById(`cell-badge-${idx}`).innerHTML = `
+          <span class="inline-block px-2 py-0.5 text-[11px] font-medium rounded-full whitespace-nowrap ${row.level.badgeClass}">
+            ${row.level.short}
+          </span>
+        `;
+      });
+
+      const tfoot = document.getElementById('hourlyTableFoot');
+      tfoot.innerHTML = `
+        <tr>
+          <td class="py-3 px-3 font-mono text-xs sm:text-sm" colspan="2">TOTAL TURNO (${totals.capturedHoursCount}/${config.blocks.length} hrs)</td>
+          <td class="py-3 px-2 text-right font-mono text-xs">${totals.totalShiftSec.toLocaleString('es-MX')}</td>
+          <td class="py-3 px-2 text-right font-mono text-xs">${totals.totalShiftMetaReal.toLocaleString('es-MX')}</td>
+          <td class="py-3 px-3 text-center font-mono text-base">${totals.capturedPiecesReal.toLocaleString('es-MX')}</td>
+          ${showEquiv ? `<td class="py-3 px-2 text-right font-mono text-[#0969da] dark:text-[#58a6ff]">${(totals.capturedPiecesEquiv ?? 0).toLocaleString('es-MX')}</td>` : ''}
+          <td class="py-3 px-2 text-right font-mono text-xs">${totals.accumKosu !== null ? totals.accumKosu.toFixed(2) + ' s' : '--'}</td>
+          <td class="py-3 px-2 text-right font-mono">${totals.accumOee !== null ? totals.accumOee.toFixed(2) + '%' : '--'}</td>
+          <td class="py-3 px-2 text-center" colspan="2">
+            <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-full ${totals.level.badgeClass}">${totals.level.short}</span>
+          </td>
+        </tr>
+      `;
+    }
+
+    // =========================================================================
+    // 5. HISTORIAL DE TURNOS (COMMITS)
+    // =========================================================================
+    function saveCurrentCommit() {
+      const data = computeShiftData();
+      if (data.totals.capturedHoursCount === 0) {
+        showToast('Captura al menos una hora antes de guardar el turno.', '⚠️');
+        return;
+      }
+
+      const commit = {
+        id: Date.now(),
+        hash: generateShortHash(),
+        timestamp: new Date().toLocaleString('es-MX'),
+        params: {
+          fecha: data.params.fecha,
+          modelo: data.params.modelo,
+          kosuStd: data.params.kosuStd,
+          operadores: data.params.operadores,
+          metaOee: data.params.metaOee,
+          coeficiente: data.params.activeCoef !== null ? String(data.params.activeCoef) : '',
+        },
+        entries: JSON.parse(JSON.stringify(currentEntries)),
+        summary: {
+          piecesReal: data.totals.capturedPiecesReal,
+          piecesEquiv: data.totals.capturedPiecesEquiv,
+          oee: data.totals.accumOee,
+          kosu: data.totals.accumKosu,
+          hours: data.totals.capturedHoursCount,
+        },
+      };
+
+      historyCommits.unshift(commit);
+      saveHistoryToStorage();
+      renderHistory();
+      showToast(`Commit ${commit.hash} guardado en el historial.`, '✅');
+    }
+
+    function renderHistory() {
+      document.getElementById('commitsBadge').textContent = historyCommits.length;
+      document.getElementById('histTotalTurnos').textContent = historyCommits.length;
+
+      if (historyCommits.length === 0) {
+        document.getElementById('histAvgOee').textContent = '--%';
+        document.getElementById('histAvgKosu').textContent = '-- s';
+        document.getElementById('histBestOee').textContent = '--%';
+        document.getElementById('commitsList').innerHTML = `
+          <div class="p-8 text-center text-sm text-[#656d76] dark:text-[#8b949e]">
+            Aún no hay turnos guardados. Captura tus piezas y presiona <strong>Guardar turno (Commit)</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      const validOee = historyCommits.filter(c => c.summary.oee !== null);
+      const validKosu = historyCommits.filter(c => c.summary.kosu !== null);
+      const avgOee = validOee.reduce((a, c) => a + c.summary.oee, 0) / (validOee.length || 1);
+      const avgKosu = validKosu.reduce((a, c) => a + c.summary.kosu, 0) / (validKosu.length || 1);
+      const bestOee = Math.max(...validOee.map(c => c.summary.oee));
+
+      document.getElementById('histAvgOee').textContent = `${avgOee.toFixed(2)}%`;
+      document.getElementById('histAvgKosu').textContent = `${avgKosu.toFixed(2)} s`;
+      document.getElementById('histBestOee').textContent = `${bestOee.toFixed(2)}%`;
+
+      document.getElementById('commitsList').innerHTML = historyCommits.map(c => {
+        const level = getOeeLevel(c.summary.oee, c.params.metaOee || 85);
+        const coefText = c.params.coeficiente ? `×${c.params.coeficiente}` : 'N/A';
+        return `
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#f6f8fa] dark:hover:bg-[#21262d]/40 transition">
+            <div class="space-y-1">
+              <div class="flex items-center flex-wrap gap-2">
+                <span class="font-semibold text-sm">Turno ${c.params.fecha} · ${c.params.modelo}</span>
+                <span class="px-2 py-0.5 text-xs font-medium rounded-full ${level.badgeClass}">OEE ${c.summary.oee !== null ? c.summary.oee.toFixed(2) + '%' : '--'}</span>
+                <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] text-[#656d76] dark:text-[#8b949e]">${c.hash}</span>
+              </div>
+              <div class="text-xs text-[#656d76] dark:text-[#8b949e] font-mono flex flex-wrap gap-x-4 gap-y-1">
+                <span>Piezas: <strong>${c.summary.piecesReal.toLocaleString('es-MX')}</strong></span>
+                ${c.summary.piecesEquiv !== null ? `<span>Equiv.: <strong>${c.summary.piecesEquiv.toLocaleString('es-MX')}</strong></span>` : ''}
+                <span>KOSU: <strong>${c.summary.kosu !== null ? c.summary.kosu.toFixed(2) + ' s' : '--'}</strong></span>
+                <span>Coef.: <strong>${coefText}</strong></span>
+                <span>Op.: <strong>${c.params.operadores}</strong></span>
+                <span>Guardado: ${c.timestamp}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="exportCommitPDF(${c.id})" title="Descargar Reporte PDF" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] text-[#0969da] dark:text-[#58a6ff] transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"></path>
+                </svg>
+                <span>PDF</span>
+              </button>
+              <button onclick="loadCommitIntoEditor(${c.id})" class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] transition">
+                Ver / Cargar
+              </button>
+              <button onclick="requestDeleteCommit(${c.id})" class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 transition">
+                Eliminar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.loadCommitIntoEditor = function(commitId) {
+      const commit = historyCommits.find(c => c.id === commitId);
+      if (!commit) return;
+
+      document.getElementById('paramFecha').value = commit.params.fecha;
+      document.getElementById('paramModelo').value = commit.params.modelo;
+
+      config.kosuStd = commit.params.kosuStd;
+      config.operadores = commit.params.operadores;
+      config.metaOee = commit.params.metaOee;
+      config.coeficiente = commit.params.coeficiente ?? '';
+      saveConfigToStorage();
+      syncConfigInputs();
+
+      currentEntries = config.blocks.map((b, i) => commit.entries[i] ? { ...commit.entries[i] } : { pieces: '', note: '', effMin: b.totalMin - b.breakMin });
+      syncInputsFromState();
+      renderAll();
+      switchTab('registro');
+      showToast(`Turno ${commit.params.fecha} (${commit.hash}) cargado.`, '📂');
+    };
+
+    window.requestDeleteCommit = function(commitId) {
+      openConfirmModal(
+        'Eliminar registro del historial',
+        '¿Seguro que deseas eliminar este turno guardado? Esta acción no se puede deshacer.',
+        () => {
+          historyCommits = historyCommits.filter(c => c.id !== commitId);
+          saveHistoryToStorage();
+          renderHistory();
+          showToast('Turno eliminado del historial.', '🗑️');
+        }
+      );
+    };
+
+    // =========================================================================
+    // 7. CONFIGURACIÓN Y EXPORTACIÓN PDF EJECUTIVO
+    // =========================================================================
+    function syncConfigInputs() {
+      document.getElementById('cfgKosuStd').value = config.kosuStd;
+      document.getElementById('cfgOperadores').value = config.operadores;
+      document.getElementById('cfgCoeficiente').value = config.coeficiente ?? '';
+      document.getElementById('cfgMetaOee').value = config.metaOee;
+    }
+
+    function renderConfigTable() {
+      syncConfigInputs();
+      const tbody = document.getElementById('configTableBody');
+      tbody.innerHTML = config.blocks.map((b, idx) => `
+        <tr>
+          <td class="py-2.5 px-3 font-mono font-medium">${b.label}</td>
+          <td class="py-2.5 px-3 font-mono text-[#656d76] dark:text-[#8b949e]">${b.totalMin} min</td>
+          <td class="py-2 px-3">
+            <input type="number" min="0" max="${b.totalMin}" value="${b.breakMin}" data-cfg-idx="${idx}" class="cfg-break-input w-20 px-2 py-1 font-mono text-sm rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d]" />
+          </td>
+          <td class="py-2.5 px-3 font-mono" id="cfg-eff-${idx}">${b.totalMin - b.breakMin} min</td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('.cfg-break-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const idx = parseInt(e.target.dataset.cfgIdx, 10);
+          const val = Math.min(config.blocks[idx].totalMin, Math.max(0, parseInt(e.target.value, 10) || 0));
+          document.getElementById(`cfg-eff-${idx}`).textContent = `${config.blocks[idx].totalMin - val} min`;
+        });
+      });
+    }
+
+    /**
+     * Calcula la estructura completa de datos a partir de un commit guardado en el Historial
+     */
+    function computeDataFromCommit(commit) {
+      const kosuStd = Math.max(0.1, parseFloat(commit.params.kosuStd) || 16.54);
+      const operadores = Math.max(1, parseInt(commit.params.operadores, 10) || 1);
+      const metaOee = Math.min(100, Math.max(1, parseFloat(commit.params.metaOee) || 85));
+      const rawCoef = String(commit.params.coeficiente ?? '').trim();
+      const parsedCoef = parseFloat(rawCoef);
+      const activeCoef = rawCoef !== '' && !isNaN(parsedCoef) && parsedCoef > 0 ? parsedCoef : null;
+
+      let totalShiftSec = 0;
+      let totalShiftBreakMin = 0;
+      let totalShiftMetaReal = 0;
+      let capturedHoursCount = 0;
+      let capturedSec = 0;
+      let capturedPiecesReal = 0;
+      let capturedPiecesCalc = 0;
+
+      const rows = config.blocks.map((block, idx) => {
+        const entry = (commit.entries && commit.entries[idx]) || { pieces: '', note: '', effMin: block.totalMin - block.breakMin };
+        const effMin = Math.max(0, parseFloat(entry.effMin) || 0);
+        const secMan = Math.round(effMin * 60 * operadores);
+        totalShiftBreakMin += block.breakMin;
+
+        const meta100Real = activeCoef !== null
+          ? Math.round(secMan / (kosuStd * activeCoef))
+          : Math.round(secMan / kosuStd);
+
+        totalShiftSec += secMan;
+        totalShiftMetaReal += meta100Real;
+
+        const rawPieces = entry.pieces;
+        const hasValue = rawPieces !== '' && rawPieces !== null && rawPieces !== undefined && !isNaN(parseFloat(rawPieces));
+        const piecesReal = hasValue ? Math.max(0, parseInt(rawPieces, 10)) : null;
+
+        let piecesEquiv = null;
+        let piecesForCalc = null;
+        let kosuReal = null;
+        let oee = null;
+
+        if (piecesReal !== null) {
+          if (activeCoef !== null) {
+            piecesEquiv = Math.round(piecesReal * activeCoef);
+            piecesForCalc = piecesEquiv;
+          } else {
+            piecesForCalc = piecesReal;
+          }
+          capturedHoursCount++;
+          capturedSec += secMan;
+          capturedPiecesReal += piecesReal;
+          capturedPiecesCalc += piecesForCalc;
+          kosuReal = piecesForCalc > 0 ? secMan / piecesForCalc : null;
+          oee = secMan > 0 ? ((piecesForCalc * kosuStd) / secMan) * 100 : 0;
+        }
+
+        return {
+          ...block,
+          effMin,
+          secMan,
+          meta100Real,
+          piecesReal,
+          piecesEquiv,
+          piecesForCalc,
+          kosuReal,
+          oee,
+          note: entry.note || '',
+          level: getOeeLevel(oee, metaOee),
+        };
+      });
+
+      const accumOee = capturedSec > 0 ? ((capturedPiecesCalc * kosuStd) / capturedSec) * 100 : null;
+      const accumKosu = capturedPiecesCalc > 0 ? capturedSec / capturedPiecesCalc : null;
+      const progressPct = totalShiftMetaReal > 0 ? (capturedPiecesReal / totalShiftMetaReal) * 100 : 0;
+
+      return {
+        params: {
+          fecha: commit.params.fecha || getTodayISO(),
+          modelo: commit.params.modelo || 'Sin modelo',
+          kosuStd,
+          operadores,
+          metaOee,
+          activeCoef,
+        },
+        rows,
+        totals: {
+          totalShiftSec,
+          totalShiftBreakMin,
+          totalShiftMetaReal,
+          capturedHoursCount,
+          capturedSec,
+          capturedPiecesReal,
+          capturedPiecesEquiv: activeCoef !== null ? capturedPiecesCalc : null,
+          accumOee,
+          accumKosu,
+          progressPct,
+          level: getOeeLevel(accumOee, metaOee),
+        },
+      };
+    }
+
+    /**
+     * Renderiza una gráfica Chart.js en un canvas temporal de alta resolución (3x) con fondo blanco
+     */
+    function renderOffscreenChartForPDF(chartConfig, width = 960, height = 560) {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      const whiteBgPlugin = {
+        id: 'customWhiteBg',
+        beforeDraw: (chart) => {
+          const { ctx: c } = chart;
+          c.save();
+          c.fillStyle = '#ffffff';
+          c.fillRect(0, 0, chart.width, chart.height);
+          c.restore();
+        },
+      };
+
+      const instance = new Chart(ctx, {
+        ...chartConfig,
+        options: {
+          ...chartConfig.options,
+          responsive: false,
+          animation: false,
+          devicePixelRatio: 1,
+        },
+        plugins: [whiteBgPlugin],
+      });
+
+      const dataUrl = canvas.toDataURL('image/png', 1.0);
+      instance.destroy();
+      return dataUrl;
+    }
+
+    /**
+     * Devuelve colores RGB corporativos para el nivel de OEE en el PDF
+     */
+    function getPdfLevelColors(oee, metaOee) {
+      if (oee === null || isNaN(oee)) {
+        return { bg: [241, 245, 249], text: [100, 116, 139], accent: [148, 163, 184] };
+      }
+      if (oee >= metaOee) {
+        return { bg: [220, 252, 231], text: [21, 128, 61], accent: [22, 163, 74] };
+      }
+      if (oee >= 75) {
+        return { bg: [219, 234, 254], text: [29, 78, 216], accent: [37, 99, 235] };
+      }
+      if (oee >= 65) {
+        return { bg: [254, 243, 199], text: [180, 83, 9], accent: [217, 119, 6] };
+      }
+      return { bg: [254, 226, 226], text: [185, 28, 28], accent: [220, 38, 38] };
+    }
+
+    /**
+     * Genera y descarga el Reporte PDF Ejecutivo de nivel planta automotriz
+     */
+    function exportToPDF(customData = null) {
+      try {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Error al cargar la librería PDF. Verifica tu conexión.', '❌');
+          return;
+        }
+
+        const data = customData || computeShiftData();
+        const { params, rows, totals } = data;
+        const hasCoef = params.activeCoef !== null;
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        const marginX = 12;
+        const usableW = pageW - marginX * 2;
+
+        // Paleta corporativa azul marino / pizarra
+        const NAVY = [15, 23, 42];
+        const SLATE_DARK = [30, 41, 59];
+        const SLATE_MUTED = [100, 116, 139];
+        const BORDER_LIGHT = [226, 232, 240];
+        const ACCENT_BLUE = [37, 99, 235];
+
+        // -------------------------------------------------------------------
+        // 1. ENCABEZADO EJECUTIVO (FRANJA OSCURA)
+        // -------------------------------------------------------------------
+        doc.setFillColor(...NAVY);
+        doc.rect(0, 0, pageW, 29, 'F');
+        // Línea de acento inferior
+        doc.setFillColor(...ACCENT_BLUE);
+        doc.rect(0, 29, pageW, 1.2, 'F');
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.text('REPORTE DE PRODUCCIÓN — OEE & KOSU', marginX, 11.5);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(203, 213, 225);
+        doc.text('Control de Eficiencia Operativa · Industria Automotriz', marginX, 17);
+
+        // Metadatos en la franja superior derecha e inferior
+        const metaLineParts = [
+          `Fecha: ${params.fecha}`,
+          `Turno: 10:00 - 6:30 (${totals.totalShiftBreakMin}m desc.)`,
+          `Modelo: ${params.modelo}`,
+          `Op.: ${params.operadores}`,
+          `KOSU Est.: ${params.kosuStd.toFixed(2)} s`,
+        ];
+        if (hasCoef) {
+          metaLineParts.push(`Coeficiente: x${params.activeCoef}`);
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(248, 250, 252);
+        doc.text(metaLineParts.join('   |   '), marginX, 24.5);
+
+        // -------------------------------------------------------------------
+        // 2. TARJETAS KPI EN FILA (5 TARJETAS)
+        // -------------------------------------------------------------------
+        const kpiY = 34;
+        const kpiH = 22;
+        const kpiGap = 2.5;
+        const kpiW = (usableW - kpiGap * 4) / 5;
+        const oeeColors = getPdfLevelColors(totals.accumOee, params.metaOee);
+
+        const kpiCards = [
+          {
+            title: 'PIEZAS BUENAS',
+            value: totals.capturedPiecesReal.toLocaleString('es-MX'),
+            sub: hasCoef
+              ? `Equiv. (x${params.activeCoef}): ${(totals.capturedPiecesEquiv ?? 0).toLocaleString('es-MX')}`
+              : `${totals.capturedHoursCount}/${rows.length} hrs capturadas`,
+            accent: ACCENT_BLUE,
+            badge: null,
+          },
+          {
+            title: 'META TOTAL 100%',
+            value: totals.totalShiftMetaReal.toLocaleString('es-MX'),
+            sub: `${totals.totalShiftSec.toLocaleString('es-MX')} seg-h`,
+            accent: SLATE_DARK,
+            badge: null,
+          },
+          {
+            title: 'OEE ACUMULADO',
+            value: totals.accumOee !== null ? `${totals.accumOee.toFixed(2)}%` : '--%',
+            sub: totals.level.label,
+            accent: oeeColors.accent,
+            badge: oeeColors,
+          },
+          {
+            title: 'KOSU REAL',
+            value: totals.accumKosu !== null ? `${totals.accumKosu.toFixed(2)} s` : '-- s',
+            sub: totals.accumKosu !== null
+              ? `Dif.: ${(totals.accumKosu - params.kosuStd >= 0 ? '+' : '')}${(totals.accumKosu - params.kosuStd).toFixed(2)} s`
+              : `Est.: ${params.kosuStd.toFixed(2)} s`,
+            accent: totals.accumKosu !== null && totals.accumKosu <= params.kosuStd ? [22, 163, 74] : [220, 38, 38],
+            badge: null,
+          },
+          {
+            title: 'AVANCE VS META',
+            value: `${totals.progressPct.toFixed(1)}%`,
+            sub: `Meta OEE: >=${params.metaOee}%`,
+            accent: [15, 118, 110],
+            badge: null,
+          },
+        ];
+
+        kpiCards.forEach((card, i) => {
+          const x = marginX + i * (kpiW + kpiGap);
+          // Fondo y borde sutil
+          doc.setFillColor(248, 250, 252);
+          doc.setDrawColor(...BORDER_LIGHT);
+          doc.setLineWidth(0.3);
+          doc.roundedRect(x, kpiY, kpiW, kpiH, 1.8, 1.8, 'FD');
+
+          // Barra superior de color
+          doc.setFillColor(...card.accent);
+          doc.rect(x, kpiY, kpiW, 1.4, 'F');
+
+          // Título
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.5);
+          doc.setTextColor(...SLATE_MUTED);
+          doc.text(card.title, x + 2.5, kpiY + 5.8);
+
+          // Valor principal
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(12.5);
+          doc.setTextColor(...NAVY);
+          doc.text(card.value, x + 2.5, kpiY + 13.5);
+
+          // Subtítulo o badge de nivel OEE
+          if (card.badge) {
+            doc.setFillColor(...card.badge.bg);
+            doc.roundedRect(x + 2.2, kpiY + 15.6, kpiW - 4.4, 4.6, 1.2, 1.2, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.8);
+            doc.setTextColor(...card.badge.text);
+            doc.text(card.sub.toUpperCase(), x + kpiW / 2, kpiY + 18.8, { align: 'center' });
+          } else {
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(6.8);
+            doc.setTextColor(...SLATE_MUTED);
+            doc.text(card.sub, x + 2.5, kpiY + 19.2);
+          }
+        });
+
+        // -------------------------------------------------------------------
+        // 3. TABLA HORA POR HORA (JSPDF-AUTOTABLE)
+        // -------------------------------------------------------------------
+        const tableHead = [
+          'Horario',
+          'Min.',
+          'Seg-H',
+          'Meta 100%',
+          'Pzs Buenas',
+          ...(hasCoef ? [`Equiv. (x${params.activeCoef})`] : []),
+          'KOSU Real',
+          'OEE (%)',
+          'Nivel',
+          'Nota / Paro',
+        ];
+
+        const tableBody = rows.map(r => [
+          r.label,
+          String(r.effMin),
+          r.secMan.toLocaleString('es-MX'),
+          r.meta100Real.toLocaleString('es-MX'),
+          r.piecesReal !== null ? r.piecesReal.toLocaleString('es-MX') : '--',
+          ...(hasCoef ? [r.piecesEquiv !== null ? r.piecesEquiv.toLocaleString('es-MX') : '--'] : []),
+          r.kosuReal !== null ? `${r.kosuReal.toFixed(2)} s` : '--',
+          r.oee !== null ? `${r.oee.toFixed(1)}%` : '--',
+          r.level.short,
+          r.note || '',
+        ]);
+
+        const tableFoot = [[
+          `TOTAL TURNO (${totals.capturedHoursCount}/${rows.length} hrs)`,
+          '',
+          totals.totalShiftSec.toLocaleString('es-MX'),
+          totals.totalShiftMetaReal.toLocaleString('es-MX'),
+          totals.capturedPiecesReal.toLocaleString('es-MX'),
+          ...(hasCoef ? [(totals.capturedPiecesEquiv ?? 0).toLocaleString('es-MX')] : []),
+          totals.accumKosu !== null ? `${totals.accumKosu.toFixed(2)} s` : '--',
+          totals.accumOee !== null ? `${totals.accumOee.toFixed(2)}%` : '--',
+          totals.level.short,
+          '',
+        ]];
+
+        const oeeColIdx = hasCoef ? 7 : 6;
+        const levelColIdx = hasCoef ? 8 : 7;
+
+        const columnStyles = {
+          0: { fontStyle: 'bold', halign: 'left', cellWidth: 23 },
+          1: { halign: 'center', cellWidth: 11 },
+          2: { halign: 'right', cellWidth: 15 },
+          3: { halign: 'right', cellWidth: 17 },
+          4: { halign: 'right', fontStyle: 'bold', cellWidth: 18 },
+        };
+        if (hasCoef) {
+          columnStyles[5] = { halign: 'right', fontStyle: 'bold', textColor: [29, 78, 216], cellWidth: 18 };
+          columnStyles[6] = { halign: 'right', cellWidth: 17 };
+          columnStyles[7] = { halign: 'right', fontStyle: 'bold', cellWidth: 15 };
+          columnStyles[8] = { halign: 'center', fontStyle: 'bold', cellWidth: 21 };
+          columnStyles[9] = { halign: 'left' };
+        } else {
+          columnStyles[5] = { halign: 'right', cellWidth: 18 };
+          columnStyles[6] = { halign: 'right', fontStyle: 'bold', cellWidth: 16 };
+          columnStyles[7] = { halign: 'center', fontStyle: 'bold', cellWidth: 23 };
+          columnStyles[8] = { halign: 'left' };
+        }
+
+        doc.autoTable({
+          startY: kpiY + kpiH + 5,
+          margin: { left: marginX, right: marginX },
+          head: [tableHead],
+          body: tableBody,
+          foot: tableFoot,
+          theme: 'grid',
+          styles: {
+            font: 'helvetica',
+            fontSize: 7.5,
+            cellPadding: { top: 2.1, right: 2, bottom: 2.1, left: 2 },
+            lineColor: BORDER_LIGHT,
+            lineWidth: 0.25,
+            textColor: SLATE_DARK,
+          },
+          headStyles: {
+            fillColor: NAVY,
+            textColor: [255, 255, 255],
+            fontStyle: 'bold',
+            fontSize: 7.2,
+            halign: 'center',
+          },
+          alternateRowStyles: {
+            fillColor: [248, 250, 252],
+          },
+          footStyles: {
+            fillColor: [226, 232, 240],
+            textColor: NAVY,
+            fontStyle: 'bold',
+            fontSize: 7.5,
+          },
+          columnStyles,
+          didParseCell: (hookData) => {
+            if (hookData.section === 'body' && (hookData.column.index === oeeColIdx || hookData.column.index === levelColIdx)) {
+              const rowObj = rows[hookData.row.index];
+              if (rowObj && rowObj.oee !== null) {
+                const c = getPdfLevelColors(rowObj.oee, params.metaOee);
+                hookData.cell.styles.fillColor = c.bg;
+                hookData.cell.styles.textColor = c.text;
+              }
+            }
+          },
+        });
+
+        // -------------------------------------------------------------------
+        // 4. SECCIÓN DE GRÁFICAS DE ALTA RESOLUCIÓN (CANVAS TEMPORAL 3x)
+        // -------------------------------------------------------------------
+        let chartsY = doc.lastAutoTable.finalY + 7;
+        if (chartsY + 68 > pageH - 34) {
+          doc.addPage();
+          chartsY = 16;
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(...NAVY);
+        doc.text('ANÁLISIS GRÁFICO DE DESEMPEÑO POR HORA', marginX, chartsY);
+
+        doc.setDrawColor(...BORDER_LIGHT);
+        doc.setLineWidth(0.3);
+        doc.line(marginX, chartsY + 2, pageW - marginX, chartsY + 2);
+
+        const labels = rows.map(r => r.label.replace(' - ', '-'));
+        const prodValues = rows.map(r => hasCoef ? (r.piecesEquiv ?? 0) : (r.piecesReal ?? 0));
+        const metaValues = rows.map(r => hasCoef ? Math.round(r.secMan / params.kosuStd) : r.meta100Real);
+        const oeeValues = rows.map(r => r.oee !== null ? parseFloat(r.oee.toFixed(1)) : null);
+        const targetLine = rows.map(() => params.metaOee);
+
+        const barChartImg = renderOffscreenChartForPDF({
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: hasCoef ? `Piezas Equivalentes (x${params.activeCoef})` : 'Piezas Buenas',
+                data: prodValues,
+                backgroundColor: '#1d4ed8',
+                borderRadius: 6,
+              },
+              {
+                label: 'Meta 100%',
+                data: metaValues,
+                backgroundColor: '#cbd5e1',
+                borderRadius: 6,
+              },
+            ],
+          },
+          options: {
+            plugins: {
+              title: {
+                display: true,
+                text: hasCoef ? 'Piezas Equivalentes vs Meta 100%' : 'Piezas Buenas vs Meta 100%',
+                color: '#0f172a',
+                font: { size: 22, weight: 'bold', family: 'Helvetica' },
+                padding: { bottom: 12 },
+              },
+              legend: {
+                position: 'bottom',
+                labels: { color: '#334155', font: { size: 17, family: 'Helvetica' }, boxWidth: 20, padding: 16 },
+              },
+            },
+            scales: {
+              x: { ticks: { color: '#475569', font: { size: 15 } }, grid: { display: false } },
+              y: { beginAtZero: true, ticks: { color: '#475569', font: { size: 15 } }, grid: { color: '#e2e8f0' } },
+            },
+          },
+        });
+
+        const lineChartImg = renderOffscreenChartForPDF({
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'OEE Real (%)',
+                data: oeeValues,
+                borderColor: '#0f172a',
+                backgroundColor: 'rgba(37, 99, 235, 0.14)',
+                borderWidth: 4,
+                pointBackgroundColor: '#2563eb',
+                pointRadius: 7,
+                fill: true,
+                tension: 0.28,
+                spanGaps: true,
+              },
+              {
+                label: `Clase Mundial (${params.metaOee}%)`,
+                data: targetLine,
+                borderColor: '#16a34a',
+                borderDash: [12, 8],
+                borderWidth: 3.5,
+                pointRadius: 0,
+                fill: false,
+              },
+            ],
+          },
+          options: {
+            plugins: {
+              title: {
+                display: true,
+                text: 'Tendencia de OEE (%) por Hora',
+                color: '#0f172a',
+                font: { size: 22, weight: 'bold', family: 'Helvetica' },
+                padding: { bottom: 12 },
+              },
+              legend: {
+                position: 'bottom',
+                labels: { color: '#334155', font: { size: 17, family: 'Helvetica' }, boxWidth: 20, padding: 16 },
+              },
+            },
+            scales: {
+              x: { ticks: { color: '#475569', font: { size: 15 } }, grid: { display: false } },
+              y: {
+                min: 0,
+                max: 110,
+                ticks: { color: '#475569', font: { size: 15 }, callback: v => `${v}%` },
+                grid: { color: '#e2e8f0' },
+              },
+            },
+          },
+        });
+
+        const chartW = (usableW - 4) / 2;
+        const chartH = 56;
+        const chartBoxY = chartsY + 5;
+
+        // Marcos sutiles para ambas gráficas
+        doc.setDrawColor(...BORDER_LIGHT);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(marginX, chartBoxY, chartW, chartH, 1.8, 1.8, 'S');
+        doc.roundedRect(marginX + chartW + 4, chartBoxY, chartW, chartH, 1.8, 1.8, 'S');
+
+        doc.addImage(barChartImg, 'PNG', marginX + 1, chartBoxY + 1, chartW - 2, chartH - 2);
+        doc.addImage(lineChartImg, 'PNG', marginX + chartW + 5, chartBoxY + 1, chartW - 2, chartH - 2);
+
+        // -------------------------------------------------------------------
+        // 5. PIE DE PÁGINA CON FIRMAS Y NUMERACIÓN
+        // -------------------------------------------------------------------
+        const totalPages = doc.internal.getNumberOfPages();
+        const generatedAt = new Date().toLocaleString('es-MX');
+
+        for (let p = 1; p <= totalPages; p++) {
+          doc.setPage(p);
+
+          // Espacios de firma en la última página
+          if (p === totalPages) {
+            const sigY = pageH - 24;
+            const sigW = (usableW - 16) / 3;
+            const roles = ['Operador', 'Líder de Línea', 'Supervisor'];
+            doc.setDrawColor(148, 163, 184);
+            doc.setLineWidth(0.35);
+
+            roles.forEach((role, idx) => {
+              const sx = marginX + idx * (sigW + 8);
+              doc.line(sx, sigY, sx + sigW, sigY);
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(7.5);
+              doc.setTextColor(...SLATE_DARK);
+              doc.text(role, sx + sigW / 2, sigY + 4.2, { align: 'center' });
+            });
+          }
+
+          // Barra inferior de metadatos
+          doc.setDrawColor(...BORDER_LIGHT);
+          doc.setLineWidth(0.25);
+          doc.line(marginX, pageH - 11, pageW - marginX, pageH - 11);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7);
+          doc.setTextColor(...SLATE_MUTED);
+          doc.text(`Generado el ${generatedAt}  ·  OEE & KOSU Tracker`, marginX, pageH - 6.5);
+          doc.text(`Página ${p} de ${totalPages}`, pageW - marginX, pageH - 6.5, { align: 'right' });
+        }
+
+        const fileName = `Reporte_OEE_KOSU_${params.fecha}.pdf`;
+        doc.save(fileName);
+        showToast(`PDF ejecutivo descargado: ${fileName}`, '📄');
+      } catch (err) {
+        console.error('Error generando PDF:', err);
+        showToast('No se pudo generar el PDF. Revisa la consola.', '❌');
+      }
+    }
+
+    window.exportCommitPDF = function(commitId) {
+      const commit = historyCommits.find(c => c.id === commitId);
+      if (!commit) return;
+      const commitData = computeDataFromCommit(commit);
+      exportToPDF(commitData);
+    };
+
+    // =========================================================================
+    // 8. NAVEGACIÓN, TEMA E INICIALIZACIÓN
+    // =========================================================================
+    window.switchTab = function(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('gh-tab-active', btn.dataset.tab === tabName);
+      });
+
+      if (tabName === 'graficas') renderCharts(computeShiftData());
+      else if (tabName === 'configuracion') renderConfigTable();
+    };
+
+    function applyTheme(theme) {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      document.getElementById('themeLabel').textContent = theme === 'dark' ? 'Claro' : 'Oscuro';
+      localStorage.setItem(STORAGE_KEYS.THEME, theme);
+      if (!document.getElementById('tab-graficas').classList.contains('hidden')) {
+        renderCharts(computeShiftData());
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      applyTheme(localStorage.getItem(STORAGE_KEYS.THEME) || 'dark');
+      document.getElementById('paramFecha').value = getTodayISO();
+
+      syncConfigInputs();
+      buildTableSkeleton();
+      renderAll();
+
+      // Navegación por pestañas
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Actualización inmediata desde Configuración (incluye Coeficiente opcional)
+      document.getElementById('cfgKosuStd').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val) && val > 0) {
+          config.kosuStd = val;
+          saveConfigToStorage();
+          renderAll();
+        }
+      });
+
+      document.getElementById('cfgOperadores').addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (!isNaN(val) && val >= 1) {
+          config.operadores = val;
+          saveConfigToStorage();
+          renderAll();
+        }
+      });
+
+      document.getElementById('cfgCoeficiente').addEventListener('input', (e) => {
+        config.coeficiente = e.target.value.trim();
+        saveConfigToStorage();
+        renderAll();
+      });
+
+      document.getElementById('btnClearCoef').addEventListener('click', () => {
+        document.getElementById('cfgCoeficiente').value = '';
+        config.coeficiente = '';
+        saveConfigToStorage();
+        renderAll();
+        showToast('Coeficiente desactivado.', '🧹');
+      });
+
+      document.getElementById('cfgMetaOee').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val) && val >= 1 && val <= 100) {
+          config.metaOee = val;
+          saveConfigToStorage();
+          renderAll();
+        }
+      });
+
+      // Botones principales
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+      });
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        openConfirmModal('Limpiar captura actual', '¿Deseas borrar todas las piezas y restablecer los minutos efectivos de este turno?', () => {
+          currentEntries = createEmptyEntries();
+          syncInputsFromState();
+          renderAll();
+          showToast('Tabla limpiada.', '🧹');
+        });
+      });
+
+      document.getElementById('btnExportPDF').addEventListener('click', () => exportToPDF());
+      document.getElementById('btnSaveCommit').addEventListener('click', saveCurrentCommit);
+
+      document.getElementById('btnSaveConfig').addEventListener('click', () => {
+        document.querySelectorAll('.cfg-break-input').forEach(inp => {
+          const idx = parseInt(inp.dataset.cfgIdx, 10);
+          const brk = Math.min(config.blocks[idx].totalMin, Math.max(0, parseInt(inp.value, 10) || 0));
+          config.blocks[idx].breakMin = brk;
+          currentEntries[idx].effMin = config.blocks[idx].totalMin - brk;
+        });
+        saveConfigToStorage();
+        syncInputsFromState();
+        renderAll();
+        showToast('Configuración guardada.', '⚙️');
+      });
+
+      document.getElementById('btnResetConfig').addEventListener('click', () => {
+        config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+        saveConfigToStorage();
+        currentEntries = createEmptyEntries();
+        syncConfigInputs();
+        syncInputsFromState();
+        renderConfigTable();
+        renderAll();
+        showToast('Valores originales restablecidos.', '↩️');
+      });
+
+      document.getElementById('modalCancel').addEventListener('click', closeConfirmModal);
+      document.getElementById('modalConfirm').addEventListener('click', () => {
+        if (modalCallback) modalCallback();
+        closeConfirmModal();
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('SW no disponible:', err)));
+      }
+    });
+  </script>
+</body>
+</html>

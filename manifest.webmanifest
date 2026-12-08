@@ -1,0 +1,11 @@
+{
+  "name": "OEE & KOSU Tracker",
+  "short_name": "OEE KOSU",
+  "description": "Registro de producción por hora, OEE y KOSU para planta automotriz.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "lang": "es"
+}
